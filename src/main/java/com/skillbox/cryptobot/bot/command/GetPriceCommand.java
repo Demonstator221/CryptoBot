@@ -1,22 +1,22 @@
 package com.skillbox.cryptobot.bot.command;
 
 import com.skillbox.cryptobot.service.CryptoCurrencyService;
-import com.skillbox.cryptobot.utils.TextUtil;
-import lombok.AllArgsConstructor;
+import com.skillbox.cryptobot.utils.MessageText;
+import java.io.IOException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.telegram.telegrambots.extensions.bots.commandbot.commands.IBotCommand;
-import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.bots.AbsSender;
+import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 /**
- * Обработка команды получения текущей стоимости валюты
+ * Обработка команды получения текущей стоимости валюты.
  */
 @Service
+@RequiredArgsConstructor
 @Slf4j
-@AllArgsConstructor
-public class GetPriceCommand implements IBotCommand {
+public class GetPriceCommand extends AbstractBotCommand {
 
     private final CryptoCurrencyService service;
 
@@ -31,14 +31,14 @@ public class GetPriceCommand implements IBotCommand {
     }
 
     @Override
-    public void processMessage(AbsSender absSender, Message message, String[] arguments) {
-        SendMessage answer = new SendMessage();
-        answer.setChatId(message.getChatId());
+    protected void execute(AbsSender absSender, Message message, String[] arguments)
+            throws TelegramApiException {
         try {
-            answer.setText("Текущая цена биткоина " + TextUtil.toString(service.getBitcoinPrice()) + " USD");
-            absSender.execute(answer);
-        } catch (Exception e) {
-            log.error("Ошибка возникла /get_price методе", e);
+            double price = service.getBitcoinPrice();
+            answer(absSender, message, MessageText.currentPrice(price));
+        } catch (IOException e) {
+            log.error("Не удалось получить курс биткоина для команды /get_price", e);
+            answer(absSender, message, MessageText.PRICE_UNAVAILABLE);
         }
     }
 }

@@ -1,22 +1,31 @@
 package com.skillbox.cryptobot.bot.command;
 
-import lombok.AllArgsConstructor;
+import com.skillbox.cryptobot.service.SubscriberService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.telegram.telegrambots.extensions.bots.commandbot.commands.IBotCommand;
-import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.bots.AbsSender;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
-
 /**
- * Обработка команды начала работы с ботом
+ * Обработка команды начала работы с ботом.
  */
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Slf4j
-public class StartCommand implements IBotCommand {
+public class StartCommand extends AbstractBotCommand {
+
+    private static final String WELCOME_MESSAGE = """
+      Привет! Данный бот помогает отслеживать стоимость биткоина.
+      Поддерживаемые команды:
+      /get_price - получить стоимость биткоина
+      /subscribe [стоимость] - подписаться на стоимость биткоина
+      /get_subscription - посмотреть текущую подписку
+      /unsubscribe - отменить подписку
+      """;
+
+    private final SubscriberService subscriberService;
 
     @Override
     public String getCommandIdentifier() {
@@ -29,19 +38,11 @@ public class StartCommand implements IBotCommand {
     }
 
     @Override
-    public void processMessage(AbsSender absSender, Message message, String[] arguments) {
-        SendMessage answer = new SendMessage();
-        answer.setChatId(message.getChatId());
-
-        answer.setText("""
-                Привет! Данный бот помогает отслеживать стоимость биткоина.
-                Поддерживаемые команды:
-                 /get_price - получить стоимость биткоина
-                """);
-        try {
-            absSender.execute(answer);
-        } catch (TelegramApiException e) {
-            log.error("Error occurred in /start command", e);
-        }
+    protected void execute(AbsSender absSender, Message message, String[] arguments)
+            throws TelegramApiException {
+        long telegramUserId = message.getFrom().getId();
+        subscriberService.registerIfAbsent(telegramUserId);
+        log.info("Пользователь {} запустил бота", telegramUserId);
+        answer(absSender, message, WELCOME_MESSAGE);
     }
 }

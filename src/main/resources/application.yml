@@ -1,13 +1,14 @@
 telegram:
   bot:
-#    не вписывайте данные, так как можете отправить в публичный репозиторий
-#    используйте переменные среды для установки значений
+    #    не вписывайте данные, так как можете отправить в публичный репозиторий
+    #    используйте переменные среды для установки значений
     username: ${BOT_NAME}
     token: ${BOT_TOKEN}
     notify:
-      delay:
-        value: 10
-        unit: MINUTES
+      # частота, с которой сервис запрашивает актуальный курс биткоина у Binance
+      check-interval: 2m
+      # минимальный интервал между уведомлениями одному и тому же пользователю
+      min-interval: 10m
 
 binance:
   api:
@@ -16,6 +17,14 @@ binance:
 db:
   driver:
     name: org.postgresql.Driver
-  url: jdbc:postgresql://localhost:5432/db
-  user: root
-  password: root
+  url: jdbc:postgresql://localhost:5432/postgres
+  user: postgres
+  password:
+
+spring:
+  #  Схемой и подключением к базе управляет Hibernate (см. HibernateConfiguration),
+  #  поэтому стандартные JPA DataSource-автоконфигурации Spring Boot отключены.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
